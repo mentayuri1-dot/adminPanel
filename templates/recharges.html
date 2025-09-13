@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block title %}Recharge Management{% endblock %}
+
+{% block content %}
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+    <h1 class="h3 mb-0 text-gray-100">
+        <i class="fas fa-money-bill-wave fa-fw text-success"></i> Recharge Management
+    </h1>
+</div>
+
+<div class="card shadow">
+    <div class="card-header">
+        <h6 class="m-0 font-weight-bold text-primary">Pending Recharge Requests</h6>
+    </div>
+    <div class="card-body">
+        {% if requests %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>User</th>
+                        <th>Amount</th>
+                        <th>Method</th>
+                        <th>Date</th>
+                        <th class="text-center">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="recharge-table-body">
+                    {% for req in requests %}
+                    <tr id="request-row-{{ req.request_id }}">
+                        <td><span class="badge bg-secondary">#{{ req.request_id }}</span></td>
+                        <td>@{{ req.username or req.user_id }}</td>
+                        <td class="text-success fw-bold">${{ "%.2f"|format(req.amount) }}</td>
+                        <td><span class="badge bg-info">{{ req.payment_method }}</span></td>
+                        <td><small>{{ req.request_date }}</small></td>
+                        <td class="text-center">
+                            <button class="btn btn-sm btn-success" onclick="handleRecharge({{ req.request_id }}, 'approve')">
+                                <i class="fas fa-check"></i> Approve
+                            </button>
+                            <button class="btn btn-sm btn-danger" onclick="handleRecharge({{ req.request_id }}, 'reject')">
+                                <i class="fas fa-times"></i> Reject
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="fas fa-check-circle fa-4x text-success mb-3"></i>
+            <h4>No Pending Requests</h4>
+            <p class="text-muted">All recharge requests have been processed.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function handleRecharge(requestId, action) {
+    const actionUpper = action.charAt(0).toUpperCase() + action.slice(1);
+    showConfirmModal({
+        title: `${actionUpper} Recharge`,
+        body: `Are you sure you want to ${action} this recharge request?`,
+        confirmButtonClass: action === 'approve' ? 'btn-success' : 'btn-danger',
+        confirmButtonText: actionUpper,
+        onConfirm: async () => {
+            try {
+                const response = await fetch(`/api/recharge/${requestId}/${action}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                const result = await response.json();
+
+                if (result.status === 'success') {
+                    showToast(result.message, 'success');
+                    const row = document.getElementById(`request-row-${requestId}`);
+                    row.style.opacity = '0';
+                    setTimeout(() => {
+                        row.remove();
+                        if (document.getElementById('recharge-table-body').children.length === 0) {
+                            location.reload();
+                        }
+                    }, 500);
+                } else {
+                    showToast(`Error: ${result.message}`, 'danger');
+                }
+            } catch (err) {
+                showToast('An unexpected error occurred.', 'danger');
+            }
+        }
+    });
+}
+</script>
+{% endblock %}

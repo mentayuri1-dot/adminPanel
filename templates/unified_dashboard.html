@@ -1,0 +1,298 @@
+{% extends "base.html" %}
+
+{% block title %}Unified Dashboard - Admin Panel{% endblock %}
+
+{% block content %}
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+    <h1 class="h3 mb-0 text-gray-100">
+        <i class="fas fa-tachometer-alt fa-fw text-primary"></i> Unified Dashboard
+    </h1>
+</div>
+
+<!-- Bot Selection -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card shadow">
+            <div class="card-body text-center">
+                <h5 class="card-title">Select Bot to Manage</h5>
+                <a href="{{ url_for('reseller_dashboard') }}" class="btn btn-lg btn-outline-primary m-2">
+                    <i class="fas fa-robot me-1"></i> Reseller Bot
+                </a>
+                <a href="{{ url_for('vip_dashboard') }}" class="btn btn-lg btn-outline-success m-2">
+                    <i class="fas fa-crown me-1"></i> VIP Bot
+                </a>
+                <a href="{{ url_for('index') }}" class="btn btn-lg btn-outline-info m-2">
+                    <i class="fas fa-chart-bar me-1"></i> Combined View
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Combined Statistics Cards -->
+{% if not bot_type %}
+<div class="row">
+    <div class="col-12">
+        <h4 class="mb-3">Combined Statistics</h4>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card h-100 stat-card border-start-primary">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col me-2">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Total Users</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-100">{{ stats.total_users }}</div>
+                    </div>
+                    <div class="col-auto"><i class="fas fa-users fa-2x text-gray-500"></i></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card h-100 stat-card border-start-success">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col me-2">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Total Revenue</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-100">${{ "%.2f"|format(stats.total_revenue) }}</div>
+                    </div>
+                    <div class="col-auto"><i class="fas fa-dollar-sign fa-2x text-gray-500"></i></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card h-100 stat-card border-start-info">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col me-2">
+                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Total Orders</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-100">{{ stats.total_orders }}</div>
+                    </div>
+                    <div class="col-auto"><i class="fas fa-shopping-cart fa-2x text-gray-500"></i></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card h-100 stat-card border-start-warning">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col me-2">
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Total Profit</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-100">${{ "%.2f"|format(stats.total_profit) }}</div>
+                    </div>
+                    <div class="col-auto"><i class="fas fa-chart-line fa-2x text-gray-500"></i></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Reseller Bot Statistics -->
+<div class="row">
+    <div class="col-12">
+        <h4 class="mb-3">Reseller Bot Statistics</h4>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card h-100 stat-card border-start-primary">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col me-2">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Reseller Users</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-100">{{ stats.reseller.total_users }}</div>
+                    </div>
+                    <div class="col-auto"><i class="fas fa-users fa-2x text-gray-500"></i></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card h-100 stat-card border-start-success">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col me-2">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Reseller Revenue</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-100">${{ "%.2f"|format(stats.reseller.total_revenue) }}</div>
+                    </div>
+                    <div class="col-auto"><i class="fas fa-dollar-sign fa-2x text-gray-500"></i></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card h-100 stat-card border-start-info">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col me-2">
+                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Reseller Orders</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-100">{{ stats.reseller.total_orders }}</div>
+                    </div>
+                    <div class="col-auto"><i class="fas fa-shopping-cart fa-2x text-gray-500"></i></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card h-100 stat-card border-start-warning">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col me-2">
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Reseller Profit</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-100">${{ "%.2f"|format(stats.reseller.total_profit) }}</div>
+                    </div>
+                    <div class="col-auto"><i class="fas fa-chart-line fa-2x text-gray-500"></i></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- VIP Bot Statistics -->
+<div class="row">
+    <div class="col-12">
+        <h4 class="mb-3">VIP Bot Statistics</h4>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card h-100 stat-card border-start-primary">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col me-2">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">VIP Users</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-100">{{ stats.vip.total_users }}</div>
+                    </div>
+                    <div class="col-auto"><i class="fas fa-users fa-2x text-gray-500"></i></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card h-100 stat-card border-start-success">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col me-2">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">VIP Revenue</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-100">${{ "%.2f"|format(stats.vip.total_revenue) }}</div>
+                    </div>
+                    <div class="col-auto"><i class="fas fa-dollar-sign fa-2x text-gray-500"></i></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card h-100 stat-card border-start-info">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col me-2">
+                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">VIP Orders</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-100">{{ stats.vip.total_orders }}</div>
+                    </div>
+                    <div class="col-auto"><i class="fas fa-shopping-cart fa-2x text-gray-500"></i></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card h-100 stat-card border-start-warning">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col me-2">
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">VIP Profit</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-100">${{ "%.2f"|format(stats.vip.total_profit) }}</div>
+                    </div>
+                    <div class="col-auto"><i class="fas fa-chart-line fa-2x text-gray-500"></i></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% else %}
+<!-- Individual Bot Statistics -->
+<div class="row">
+    <div class="col-12">
+        <h4 class="mb-3">{{ bot_type|title }} Bot Statistics</h4>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card h-100 stat-card border-start-primary">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col me-2">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Total Users</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-100">{{ stats.total_users }}</div>
+                    </div>
+                    <div class="col-auto"><i class="fas fa-users fa-2x text-gray-500"></i></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card h-100 stat-card border-start-success">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col me-2">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Total Revenue</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-100">${{ "%.2f"|format(stats.total_revenue) }}</div>
+                    </div>
+                    <div class="col-auto"><i class="fas fa-dollar-sign fa-2x text-gray-500"></i></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card h-100 stat-card border-start-info">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col me-2">
+                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Total Orders</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-100">{{ stats.total_orders }}</div>
+                    </div>
+                    <div class="col-auto"><i class="fas fa-shopping-cart fa-2x text-gray-500"></i></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card h-100 stat-card border-start-warning">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col me-2">
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Pending Recharges</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-100">{{ stats.pending_recharges }}</div>
+                    </div>
+                    <div class="col-auto"><i class="fas fa-clock fa-2x text-gray-500"></i></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Quick Actions -->
+<div class="row">
+    <div class="col-12">
+        <div class="card shadow">
+            <div class="card-header">
+                <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-bolt me-2"></i>Quick Actions</h6>
+            </div>
+            <div class="card-body text-center">
+                <a href="{{ url_for('recharges') }}" class="btn btn-lg btn-outline-warning m-2">
+                    <i class="fas fa-money-bill-wave me-1"></i> Manage Recharges
+                    {% if stats.pending_recharges > 0 %}
+                        <span class="badge bg-warning text-dark ms-2">{{ stats.pending_recharges }}</span>
+                    {% endif %}
+                </a>
+                <a href="{{ url_for('users') }}" class="btn btn-lg btn-outline-info m-2">
+                    <i class="fas fa-users me-1"></i> Manage Users
+                </a>
+                <a href="{{ url_for('orders') }}" class="btn btn-lg btn-outline-success m-2">
+                    <i class="fas fa-shopping-cart me-1"></i> Manage Orders
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<!-- Auto-refresh removed - stats are loaded server-side -->
+{% endblock %}

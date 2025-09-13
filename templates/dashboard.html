@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Admin Panel{% endblock %}
+
+{% block content %}
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+    <h1 class="h3 mb-0 text-gray-100">
+        <i class="fas fa-tachometer-alt fa-fw text-primary"></i> Dashboard
+    </h1>
+</div>
+
+<!-- Statistics Cards -->
+<div class="row">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card h-100 stat-card border-start-primary">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col me-2">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Total Users</div>
+                        <div id="stats-total-users" class="h5 mb-0 font-weight-bold text-gray-100">{{ stats.total_users }}</div>
+                    </div>
+                    <div class="col-auto"><i class="fas fa-users fa-2x text-gray-500"></i></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card h-100 stat-card border-start-success">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col me-2">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Total Revenue</div>
+                        <div id="stats-total-revenue" class="h5 mb-0 font-weight-bold text-gray-100">${{ "%.2f"|format(stats.total_revenue) }}</div>
+                    </div>
+                    <div class="col-auto"><i class="fas fa-dollar-sign fa-2x text-gray-500"></i></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card h-100 stat-card border-start-info">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col me-2">
+                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Total Orders</div>
+                        <div id="stats-total-orders" class="h5 mb-0 font-weight-bold text-gray-100">{{ stats.total_orders }}</div>
+                    </div>
+                    <div class="col-auto"><i class="fas fa-shopping-cart fa-2x text-gray-500"></i></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card h-100 stat-card border-start-warning">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col me-2">
+                        <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Pending Recharges</div>
+                        <div id="stats-pending-recharges" class="h5 mb-0 font-weight-bold text-gray-100">{{ stats.pending_recharges }}</div>
+                    </div>
+                    <div class="col-auto"><i class="fas fa-clock fa-2x text-gray-500"></i></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Profit & Performance Cards -->
+<div class="row">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card h-100 stat-card border-start-success">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col me-2">
+                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Total Profit</div>
+                        <div id="stats-total-profit" class="h5 mb-0 font-weight-bold text-gray-100">${{ "%.2f"|format(stats.total_profit) }}</div>
+                        <div class="text-xs text-muted">Margin: <span id="stats-profit-margin-total">{{ "%.1f"|format(stats.profit_margin_total) }}%</span></div>
+                    </div>
+                    <div class="col-auto"><i class="fas fa-chart-line fa-2x text-gray-500"></i></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card h-100 stat-card border-start-primary">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col me-2">
+                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Avg Order Value</div>
+                        <div id="stats-avg-order-value" class="h5 mb-0 font-weight-bold text-gray-100">${{ "%.2f"|format(stats.avg_order_value) }}</div>
+                    </div>
+                    <div class="col-auto"><i class="fas fa-calculator fa-2x text-gray-500"></i></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card h-100 stat-card border-start-info">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col me-2">
+                        <div class="text-xs font-weight-bold text-info text-uppercase mb-1">Today's Revenue</div>
+                        <div id="stats-today-revenue" class="h5 mb-0 font-weight-bold text-gray-100">${{ "%.2f"|format(stats.today_revenue) }}</div>
+                        <div class="text-xs text-muted">Profit: $<span id="stats-today-profit">{{ "%.2f"|format(stats.today_profit) }}</span></div>
+                    </div>
+                    <div class="col-auto"><i class="fas fa-calendar-day fa-2x text-gray-500"></i></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="card h-100 stat-card border-start-secondary">
+            <div class="card-body">
+                <div class="row no-gutters align-items-center">
+                    <div class="col me-2">
+                        <div class="text-xs font-weight-bold text-secondary text-uppercase mb-1">Today's Orders</div>
+                        <div id="stats-today-orders" class="h5 mb-0 font-weight-bold text-gray-100">{{ stats.today_orders }}</div>
+                        <div class="text-xs text-muted">Users: <span id="stats-today-users">{{ stats.today_users }}</span></div>
+                    </div>
+                    <div class="col-auto"><i class="fas fa-shopping-bag fa-2x text-gray-500"></i></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Section -->
+<div class="row mt-4">
+    <div class="col-xl-8 col-lg-7">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3 d-flex flex-row align-items-center justify-content-between">
+                <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-chart-area me-2"></i>Revenue & Profit Trends</h6>
+                <div class="dropdown no-arrow">
+                    <select id="chart-period" class="form-select form-select-sm">
+                        <option value="7">Last 7 Days</option>
+                        <option value="30" selected>Last 30 Days</option>
+                        <option value="90">Last 90 Days</option>
+                    </select>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="chart-area">
+                    <canvas id="revenueChart" width="100%" height="40"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-4 col-lg-5">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-chart-pie me-2"></i>Performance Breakdown</h6>
+            </div>
+            <div class="card-body">
+                <div class="chart-pie pt-4 pb-2">
+                    <canvas id="performanceChart" width="100%" height="50"></canvas>
+                </div>
+                <div class="mt-4 text-center small">
+                    <span class="me-2"><i class="fas fa-circle text-primary"></i> Revenue</span>
+                    <span class="me-2"><i class="fas fa-circle text-success"></i> Profit</span>
+                    <span class="me-2"><i class="fas fa-circle text-info"></i> Orders</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Time-based Analytics -->
+<div class="row">
+    <div class="col-12">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3">
+                <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-calendar-alt me-2"></i>Time-based Analytics</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="card bg-gradient-primary text-white shadow">
+                            <div class="card-body">
+                                <div class="row no-gutters align-items-center">
+                                    <div class="col me-2">
+                                        <div class="text-xs font-weight-bold text-white-50 text-uppercase mb-1">Today</div>
+                                        <div class="h6 mb-0 font-weight-bold text-white">Revenue: ${{ "%.2f"|format(stats.today_revenue) }}</div>
+                                        <div class="h6 mb-0 font-weight-bold text-white">Profit: ${{ "%.2f"|format(stats.today_profit) }}</div>
+                                        <div class="text-xs text-white-50">Orders: {{ stats.today_orders }} | Users: {{ stats.today_users }}</div>
+                                    </div>
+                                    <div class="col-auto"><i class="fas fa-calendar-day fa-2x text-white-50"></i></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card bg-gradient-success text-white shadow">
+                            <div class="card-body">
+                                <div class="row no-gutters align-items-center">
+                                    <div class="col me-2">
+                                        <div class="text-xs font-weight-bold text-white-50 text-uppercase mb-1">This Week</div>
+                                        <div class="h6 mb-0 font-weight-bold text-white">Revenue: ${{ "%.2f"|format(stats.week_revenue) }}</div>
+                                        <div class="h6 mb-0 font-weight-bold text-white">Profit: ${{ "%.2f"|format(stats.week_profit) }}</div>
+                                        <div class="text-xs text-white-50">Orders: {{ stats.week_orders }} | Users: {{ stats.week_users }}</div>
+                                    </div>
+                                    <div class="col-auto"><i class="fas fa-calendar-week fa-2x text-white-50"></i></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card bg-gradient-info text-white shadow">
+                            <div class="card-body">
+                                <div class="row no-gutters align-items-center">
+                                    <div class="col me-2">
+                                        <div class="text-xs font-weight-bold text-white-50 text-uppercase mb-1">This Month</div>
+                                        <div class="h6 mb-0 font-weight-bold text-white">Revenue: ${{ "%.2f"|format(stats.month_revenue) }}</div>
+                                        <div class="h6 mb-0 font-weight-bold text-white">Profit: ${{ "%.2f"|format(stats.month_profit) }}</div>
+                                        <div class="text-xs text-white-50">Orders: {{ stats.month_orders }} | Users: {{ stats.month_users }}</div>
+                                    </div>
+                                    <div class="col-auto"><i class="fas fa-calendar-alt fa-2x text-white-50"></i></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="row">
+    <div class="col-12">
+        <div class="card shadow">
+            <div class="card-header">
+                <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-bolt me-2"></i>Quick Actions</h6>
+            </div>
+            <div class="card-body text-center">
+                <a href="{{ url_for('recharges') }}" class="btn btn-lg btn-outline-warning m-2">
+                    <i class="fas fa-money-bill-wave me-1"></i> Manage Recharges
+                    {% if stats.pending_recharges > 0 %}
+                        <span class="badge bg-warning text-dark ms-2">{{ stats.pending_recharges }}</span>
+                    {% endif %}
+                </a>
+                <a href="{{ url_for('users') }}" class="btn btn-lg btn-outline-info m-2">
+                    <i class="fas fa-users me-1"></i> Manage Users
+                </a>
+                <button id="refresh-stats" class="btn btn-lg btn-outline-primary m-2">
+                    <i class="fas fa-sync-alt me-1"></i> Refresh Stats
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<!-- Auto-refresh removed - stats are loaded server-side -->
+{% endblock %}

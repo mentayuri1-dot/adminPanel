@@ -1,0 +1,680 @@
+{% extends "base.html" %}
+
+{% block title %}User Management{% endblock %}
+
+{% block content %}
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+    <h1 class="h3 mb-0 text-gray-100">
+        <i class="fas fa-users fa-fw text-info"></i> User Management
+    </h1>
+</div>
+
+<!-- Enhanced Search and Filter -->
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-filter me-2"></i>Advanced Filters & Search</h6>
+    </div>
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label">Search Users</label>
+                <input type="text" class="form-control" id="searchInput" placeholder="Search by User ID, Username, or Name...">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Status Filter</label>
+                <select class="form-select" id="statusFilter">
+                    <option value="">All Users</option>
+                    <option value="active">Active Users</option>
+                    <option value="inactive">Inactive Users</option>
+                    <option value="high_balance">High Balance (>$50)</option>
+                    <option value="low_balance">Low Balance (<$10)</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Sort By</label>
+                <select class="form-select" id="sortBy">
+                    <option value="user_id,asc">User ID (Asc)</option>
+                    <option value="user_id,desc">User ID (Desc)</option>
+                    <option value="username,asc">Username (A-Z)</option>
+                    <option value="username,desc">Username (Z-A)</option>
+                    <option value="balance,desc">Balance (High-Low)</option>
+                    <option value="balance,asc">Balance (Low-High)</option>
+                    <option value="join_date,desc">Newest First</option>
+                    <option value="join_date,asc">Oldest First</option>
+                    <option value="total_spent,desc">Top Spenders</option>
+                </select>
+            </div>
+        </div>
+        <div class="row mt-3">
+            <div class="col-md-6">
+                <label class="form-label">Date Range Filter</label>
+                <div class="input-group">
+                    <input type="date" class="form-control" id="dateFrom" placeholder="From">
+                    <input type="date" class="form-control" id="dateTo" placeholder="To">
+                </div>
+            </div>
+            <div class="col-md-6 d-flex align-items-end">
+                <button class="btn btn-primary me-2" id="applyFilters">
+                    <i class="fas fa-search me-1"></i> Apply Filters
+                </button>
+                <button class="btn btn-outline-secondary me-2" id="clearFilters">
+                    <i class="fas fa-times me-1"></i> Clear
+                </button>
+                <button class="btn btn-success" id="exportUsers">
+                    <i class="fas fa-download me-1"></i> Export
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bulk Actions -->
+<div class="card shadow mb-4" id="bulkActionsCard" style="display: none;">
+    <div class="card-body">
+        <div class="row align-items-center">
+            <div class="col-md-6">
+                <span id="selectedCount">0</span> users selected
+            </div>
+            <div class="col-md-6 text-end">
+                <button class="btn btn-warning me-2" id="bulkBalanceAdjust">
+                    <i class="fas fa-wallet me-1"></i> Adjust Balance
+                </button>
+                <button class="btn btn-info me-2" id="bulkExport">
+                    <i class="fas fa-file-export me-1"></i> Export Selected
+                </button>
+                <button class="btn btn-outline-secondary" id="clearSelection">
+                    <i class="fas fa-times me-1"></i> Clear Selection
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Users Table -->
+<div class="card shadow">
+    <div class="card-header py-3 d-flex justify-content-between align-items-center">
+        <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-users me-2"></i>Users List</h6>
+        <div class="d-flex align-items-center">
+            <span class="badge bg-info me-2" id="totalUsersCount">0 users</span>
+            <button class="btn btn-sm btn-outline-primary" id="refreshUsers">
+                <i class="fas fa-sync-alt me-1"></i> Refresh
+            </button>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th width="40">
+                            <input type="checkbox" id="selectAll" class="form-check-input">
+                        </th>
+                        <th>User ID</th>
+                        <th>User Info</th>
+                        <th>Balance</th>
+                        <th>Orders</th>
+                        <th>Total Spent</th>
+                        <th>Status</th>
+                        <th>Join Date</th>
+                        <th class="text-center">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="users-table-body">
+                    <!-- JS will populate this -->
+                </tbody>
+            </table>
+        </div>
+        <nav id="pagination-nav" class="d-flex justify-content-center mt-3"></nav>
+    </div>
+</div>
+
+<!-- User Details Modal -->
+<div class="modal fade" id="userDetailsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-user me-2"></i>User Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="userDetailsContent">
+                <!-- Content will be loaded dynamically -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Balance Modal -->
+<div class="modal fade" id="editBalanceModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Edit Balance for <span id="edit-balance-username"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="editBalanceForm">
+                    <input type="hidden" id="edit-balance-user-id">
+                    <div class="mb-3">
+                        <label for="newBalance" class="form-label">New Balance ($)</label>
+                        <input type="number" step="0.01" class="form-control" id="newBalance" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="balanceReason" class="form-label">Reason for Change</label>
+                        <textarea class="form-control" id="balanceReason" rows="3" required placeholder="e.g., Refund for order #123, Bonus credit"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="saveBalanceBtn">Save Changes</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bulk Balance Adjustment Modal -->
+<div class="modal fade" id="bulkBalanceModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fas fa-users me-2"></i>Bulk Balance Adjustment</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle me-2"></i>
+                    You are about to adjust balance for <span id="bulkSelectedCount">0</span> selected users.
+                </div>
+                <form id="bulkBalanceForm">
+                    <div class="mb-3">
+                        <label class="form-label">Adjustment Type</label>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="adjustmentType" id="addBalance" value="add" checked>
+                            <label class="form-check-label" for="addBalance">
+                                <i class="fas fa-plus text-success me-1"></i> Add to Balance
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="adjustmentType" id="deductBalance" value="deduct">
+                            <label class="form-check-label" for="deductBalance">
+                                <i class="fas fa-minus text-danger me-1"></i> Deduct from Balance
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="adjustmentType" id="setBalance" value="set">
+                            <label class="form-check-label" for="setBalance">
+                                <i class="fas fa-equals text-primary me-1"></i> Set Balance To
+                            </label>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="bulkAmount" class="form-label">Amount ($)</label>
+                        <input type="number" step="0.01" class="form-control" id="bulkAmount" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="bulkReason" class="form-label">Reason for Change</label>
+                        <textarea class="form-control" id="bulkReason" rows="3" required placeholder="e.g., Monthly bonus, System adjustment"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-warning" id="saveBulkBalanceBtn">
+                    <i class="fas fa-save me-1"></i> Apply Changes
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Enhanced User Management JavaScript for Phase 2
+    const searchInput = document.getElementById('searchInput');
+    const statusFilter = document.getElementById('statusFilter');
+    const sortBy = document.getElementById('sortBy');
+    const dateFrom = document.getElementById('dateFrom');
+    const dateTo = document.getElementById('dateTo');
+    let searchTimeout;
+    let selectedUsers = new Set();
+
+    const usersState = {
+        page: 1,
+        search: '',
+        status: '',
+        sortBy: 'user_id',
+        sortOrder: 'asc',
+        dateFrom: '',
+        dateTo: ''
+    };
+
+    // Enhanced fetch users with advanced filtering
+    async function fetchUsers() {
+        const [sort_by, sort_order] = sortBy.value.split(',');
+        usersState.sortBy = sort_by;
+        usersState.sortOrder = sort_order;
+        usersState.search = searchInput.value;
+        usersState.status = statusFilter.value;
+        usersState.dateFrom = dateFrom.value;
+        usersState.dateTo = dateTo.value;
+
+        const params = new URLSearchParams({
+            page: usersState.page,
+            search: usersState.search,
+            status: usersState.status,
+            sort_by: usersState.sortBy,
+            sort_order: usersState.sortOrder,
+            date_from: usersState.dateFrom,
+            date_to: usersState.dateTo
+        });
+
+        const url = `/api/users_list?${params}`;
+        
+        try {
+            const response = await fetch(url);
+            const result = await response.json();
+            if (result.status === 'success') {
+                renderTable(result.data);
+                renderPagination(result);
+                updateUserCount(result.total || result.data.length);
+            } else {
+                showToast('Failed to load users.', 'danger');
+            }
+        } catch (error) {
+            console.error('Error fetching users:', error);
+            showToast('An error occurred while fetching users.', 'danger');
+        }
+    }
+
+    // Enhanced table rendering with new columns and features
+    function renderTable(users) {
+        const tbody = document.getElementById('users-table-body');
+        tbody.innerHTML = '';
+        
+        if (users.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="9" class="text-center py-5"><i class="fas fa-users fa-3x text-muted mb-3"></i><br>No users found.</td></tr>';
+            return;
+        }
+
+        users.forEach(user => {
+            const balance = parseFloat(user.balance || 0);
+            const totalSpent = parseFloat(user.total_spent || 0);
+            const totalOrders = parseInt(user.total_orders || 0);
+            
+            const balanceClass = balance > 50 ? 'text-success' : (balance < 10 ? 'text-danger' : 'text-warning');
+            const statusBadge = balance > 0 ? '<span class="badge bg-success">Active</span>' : '<span class="badge bg-secondary">Inactive</span>';
+            
+            const userInfo = `
+                <div class="d-flex align-items-center">
+                    <div class="avatar-sm bg-primary rounded-circle d-flex align-items-center justify-content-center me-2">
+                        <i class="fas fa-user text-white"></i>
+                    </div>
+                    <div>
+                        <div class="fw-bold">@${user.username || 'N/A'}</div>
+                        <small class="text-muted">${user.first_name || ''} ${user.last_name || ''}</small>
+                    </div>
+                </div>
+            `;
+
+            const row = `
+                <tr data-user-id="${user.id}">
+                    <td>
+                        <input type="checkbox" class="form-check-input user-checkbox" value="${user.id}">
+                    </td>
+                    <td><span class="badge bg-secondary">#${user.id}</span></td>
+                    <td>${userInfo}</td>
+                    <td class="fw-bold ${balanceClass}">$${balance.toFixed(2)}</td>
+                    <td><span class="badge bg-info">${totalOrders}</span></td>
+                    <td class="fw-bold text-primary">$${totalSpent.toFixed(2)}</td>
+                    <td>${statusBadge}</td>
+                    <td>${new Date(user.join_date).toLocaleDateString()}</td>
+                    <td class="text-center">
+                        <div class="btn-group" role="group">
+                            <button class="btn btn-sm btn-outline-primary" onclick="viewUserDetails(${user.id})" title="View Details">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline-warning" onclick="openEditBalanceModal(${user.id}, '${user.username}', ${balance})" title="Edit Balance">
+                                <i class="fas fa-wallet"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `;
+            tbody.insertAdjacentHTML('beforeend', row);
+        });
+    }
+    
+    // Enhanced pagination with better UI
+    function renderPagination(data) {
+        const { page, total_pages } = data;
+        const nav = document.getElementById('pagination-nav');
+        nav.innerHTML = '';
+
+        if (total_pages <= 1) return;
+
+        let paginationHtml = '<ul class="pagination">';
+        
+        // Previous button
+        paginationHtml += `
+            <li class="page-item ${page === 1 ? 'disabled' : ''}">
+                <a class="page-link" href="#" onclick="changePage(${page - 1})">
+                    <i class="fas fa-chevron-left"></i> Previous
+                </a>
+            </li>`;
+
+        // Page numbers with ellipsis
+        const startPage = Math.max(1, page - 2);
+        const endPage = Math.min(total_pages, page + 2);
+
+        if (startPage > 1) {
+            paginationHtml += `<li class="page-item"><a class="page-link" href="#" onclick="changePage(1)">1</a></li>`;
+            if (startPage > 2) {
+                paginationHtml += `<li class="page-item disabled"><span class="page-link">...</span></li>`;
+            }
+        }
+
+        for (let i = startPage; i <= endPage; i++) {
+            paginationHtml += `
+                <li class="page-item ${i === page ? 'active' : ''}">
+                    <a class="page-link" href="#" onclick="changePage(${i})">${i}</a>
+                </li>`;
+        }
+
+        if (endPage < total_pages) {
+            if (endPage < total_pages - 1) {
+                paginationHtml += `<li class="page-item disabled"><span class="page-link">...</span></li>`;
+            }
+            paginationHtml += `<li class="page-item"><a class="page-link" href="#" onclick="changePage(${total_pages})">${total_pages}</a></li>`;
+        }
+
+        // Next button
+        paginationHtml += `
+            <li class="page-item ${page === total_pages ? 'disabled' : ''}">
+                <a class="page-link" href="#" onclick="changePage(${page + 1})">
+                    Next <i class="fas fa-chevron-right"></i>
+                </a>
+            </li>`;
+
+        paginationHtml += '</ul>';
+        nav.innerHTML = paginationHtml;
+    }
+
+    function changePage(newPage) {
+        usersState.page = newPage;
+        fetchUsers();
+    }
+
+    // Update user count display
+    function updateUserCount(count) {
+        const totalUsersCount = document.getElementById('totalUsersCount');
+        if (totalUsersCount) {
+            totalUsersCount.textContent = `${count} users`;
+        }
+    }
+    
+    // Edit Balance Modal Logic
+    let editBalanceModal;
+    function openEditBalanceModal(userId, username, currentBalance) {
+        if (!editBalanceModal) {
+            editBalanceModal = new bootstrap.Modal(document.getElementById('editBalanceModal'));
+        }
+        document.getElementById('edit-balance-user-id').value = userId;
+        document.getElementById('edit-balance-username').textContent = `@${username}`;
+        const balanceInput = document.getElementById('newBalance');
+        balanceInput.value = currentBalance.toFixed(2);
+        balanceInput.setAttribute('data-current-balance', currentBalance.toFixed(2));
+        document.getElementById('balanceReason').value = '';
+        editBalanceModal.show();
+    }
+    
+    document.getElementById('saveBalanceBtn').addEventListener('click', async () => {
+        const userId = document.getElementById('edit-balance-user-id').value;
+        const newBalance = parseFloat(document.getElementById('newBalance').value);
+        const reason = document.getElementById('balanceReason').value;
+
+        if (!reason) {
+            showToast('A reason is required to modify balance.', 'warning');
+            return;
+        }
+
+        // Get current balance from the modal (stored when opened)
+        const currentBalance = parseFloat(document.getElementById('newBalance').getAttribute('data-current-balance') || 0);
+        const adjustment = newBalance - currentBalance;
+
+        if (adjustment === 0) {
+            showToast('No change in balance detected.', 'warning');
+            return;
+        }
+
+        try {
+            const response = await fetch(`/api/user/${userId}/balance`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ adjustment: adjustment, reason: reason })
+            });
+            const result = await response.json();
+            if (result.status === 'success') {
+                showToast(result.message, 'success');
+                editBalanceModal.hide();
+                fetchUsers(); // Refresh the table
+            } else {
+                showToast(`Error: ${result.message}`, 'danger');
+            }
+        } catch (error) {
+            showToast('An unexpected error occurred.', 'danger');
+        }
+    });
+
+    // User Details Modal
+    async function viewUserDetails(userId) {
+        try {
+            const response = await fetch(`/api/user/${userId}/details`);
+            const result = await response.json();
+            if (result.status === 'success') {
+                const user = result.data;
+                const content = `
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6><i class="fas fa-user me-2"></i>Basic Information</h6>
+                            <table class="table table-sm">
+                                <tr><td><strong>User ID:</strong></td><td>#${user.id}</td></tr>
+                                <tr><td><strong>Username:</strong></td><td>@${user.username}</td></tr>
+                                <tr><td><strong>Name:</strong></td><td>${user.first_name || ''} ${user.last_name || ''}</td></tr>
+                                <tr><td><strong>Balance:</strong></td><td class="fw-bold text-success">$${parseFloat(user.balance || 0).toFixed(2)}</td></tr>
+                                <tr><td><strong>Join Date:</strong></td><td>${new Date(user.join_date).toLocaleDateString()}</td></tr>
+                            </table>
+                        </div>
+                        <div class="col-md-6">
+                            <h6><i class="fas fa-chart-bar me-2"></i>Statistics</h6>
+                            <table class="table table-sm">
+                                <tr><td><strong>Total Orders:</strong></td><td><span class="badge bg-info">${user.total_orders || 0}</span></td></tr>
+                                <tr><td><strong>Total Spent:</strong></td><td class="fw-bold text-primary">$${parseFloat(user.total_spent || 0).toFixed(2)}</td></tr>
+                                <tr><td><strong>Last Order:</strong></td><td>${user.last_order_date ? new Date(user.last_order_date).toLocaleDateString() : 'Never'}</td></tr>
+                            </table>
+                        </div>
+                    </div>
+                `;
+                document.getElementById('userDetailsContent').innerHTML = content;
+                const modal = new bootstrap.Modal(document.getElementById('userDetailsModal'));
+                modal.show();
+            }
+        } catch (error) {
+            showToast('Failed to load user details.', 'danger');
+        }
+    }
+
+    // Bulk Operations
+    function updateBulkActionsVisibility() {
+        const bulkCard = document.getElementById('bulkActionsCard');
+        const selectedCount = document.getElementById('selectedCount');
+        const count = selectedUsers.size;
+        
+        if (count > 0) {
+            bulkCard.style.display = 'block';
+            selectedCount.textContent = count;
+        } else {
+            bulkCard.style.display = 'none';
+        }
+    }
+
+    // Bulk Balance Modal
+    let bulkBalanceModal;
+    document.getElementById('bulkBalanceAdjust').addEventListener('click', () => {
+        if (selectedUsers.size === 0) return;
+        
+        if (!bulkBalanceModal) {
+            bulkBalanceModal = new bootstrap.Modal(document.getElementById('bulkBalanceModal'));
+        }
+        
+        document.getElementById('bulkSelectedCount').textContent = selectedUsers.size;
+        document.getElementById('bulkAmount').value = '';
+        document.getElementById('bulkReason').value = '';
+        bulkBalanceModal.show();
+    });
+
+    document.getElementById('saveBulkBalanceBtn').addEventListener('click', async () => {
+        const adjustmentType = document.querySelector('input[name="adjustmentType"]:checked').value;
+        const amount = document.getElementById('bulkAmount').value;
+        const reason = document.getElementById('bulkReason').value;
+
+        if (!amount || !reason) {
+            showToast('Please fill in all fields.', 'warning');
+            return;
+        }
+
+        try {
+            const response = await fetch('/api/users/bulk_balance_update', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    user_ids: Array.from(selectedUsers),
+                    adjustment_type: adjustmentType,
+                    amount: parseFloat(amount),
+                    reason: reason
+                })
+            });
+            
+            const result = await response.json();
+            if (result.status === 'success') {
+                showToast(`Successfully updated balance for ${selectedUsers.size} users.`, 'success');
+                bulkBalanceModal.hide();
+                selectedUsers.clear();
+                updateBulkActionsVisibility();
+                fetchUsers();
+            } else {
+                showToast(`Error: ${result.message}`, 'danger');
+            }
+        } catch (error) {
+            showToast('An unexpected error occurred.', 'danger');
+        }
+    });
+
+    // Event Listeners
+    searchInput.addEventListener('keyup', () => {
+        clearTimeout(searchTimeout);
+        searchTimeout = setTimeout(() => {
+            usersState.page = 1;
+            fetchUsers();
+        }, 300); // Debounce
+    });
+
+    statusFilter.addEventListener('change', () => {
+        usersState.page = 1;
+        fetchUsers();
+    });
+
+    sortBy.addEventListener('change', () => {
+        usersState.page = 1;
+        fetchUsers();
+    });
+
+    document.getElementById('applyFilters').addEventListener('click', () => {
+        usersState.page = 1;
+        fetchUsers();
+    });
+
+    document.getElementById('clearFilters').addEventListener('click', () => {
+        searchInput.value = '';
+        statusFilter.value = '';
+        sortBy.value = 'user_id,asc';
+        dateFrom.value = '';
+        dateTo.value = '';
+        usersState.page = 1;
+        fetchUsers();
+    });
+
+    document.getElementById('refreshUsers').addEventListener('click', fetchUsers);
+
+    // Checkbox handling
+    document.addEventListener('change', (e) => {
+        if (e.target.id === 'selectAll') {
+            const checkboxes = document.querySelectorAll('.user-checkbox');
+            checkboxes.forEach(cb => {
+                cb.checked = e.target.checked;
+                if (e.target.checked) {
+                    selectedUsers.add(cb.value);
+                } else {
+                    selectedUsers.delete(cb.value);
+                }
+            });
+            updateBulkActionsVisibility();
+        } else if (e.target.classList.contains('user-checkbox')) {
+            if (e.target.checked) {
+                selectedUsers.add(e.target.value);
+            } else {
+                selectedUsers.delete(e.target.value);
+            }
+            updateBulkActionsVisibility();
+        }
+    });
+
+    document.getElementById('clearSelection').addEventListener('click', () => {
+        selectedUsers.clear();
+        document.querySelectorAll('.user-checkbox').forEach(cb => cb.checked = false);
+        document.getElementById('selectAll').checked = false;
+        updateBulkActionsVisibility();
+    });
+
+    // Toast notification function
+    function showToast(message, type = 'info') {
+        // Create toast element if it doesn't exist
+        let toastContainer = document.getElementById('toast-container');
+        if (!toastContainer) {
+            toastContainer = document.createElement('div');
+            toastContainer.id = 'toast-container';
+            toastContainer.className = 'toast-container position-fixed top-0 end-0 p-3';
+            toastContainer.style.zIndex = '1055';
+            document.body.appendChild(toastContainer);
+        }
+
+        const toastId = 'toast-' + Date.now();
+        const toastHtml = `
+            <div id="${toastId}" class="toast" role="alert">
+                <div class="toast-header">
+                    <i class="fas fa-info-circle text-${type} me-2"></i>
+                    <strong class="me-auto">Notification</strong>
+                    <button type="button" class="btn-close" data-bs-dismiss="toast"></button>
+                </div>
+                <div class="toast-body">${message}</div>
+            </div>
+        `;
+        
+        toastContainer.insertAdjacentHTML('beforeend', toastHtml);
+        const toastElement = document.getElementById(toastId);
+        const toast = new bootstrap.Toast(toastElement);
+        toast.show();
+        
+        // Remove toast element after it's hidden
+        toastElement.addEventListener('hidden.bs.toast', () => {
+            toastElement.remove();
+        });
+    }
+
+    // Initial fetch
+    document.addEventListener('DOMContentLoaded', fetchUsers);
+</script>
+{% endblock %}

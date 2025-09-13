@@ -1,0 +1,793 @@
+{% extends "base.html" %}
+
+{% block title %}Order Management{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Page Header -->
+    <div class="d-sm-flex align-items-center justify-content-between mb-4">
+        <h1 class="h3 mb-0 text-gray-100">Order Management</h1>
+        <div class="d-flex gap-2">
+            <button class="btn btn-success btn-sm" id="exportOrdersBtn">
+                <i class="fas fa-download"></i> Export CSV
+            </button>
+            <button class="btn btn-info btn-sm" id="refreshOrdersBtn">
+                <i class="fas fa-sync-alt"></i> Refresh
+            </button>
+        </div>
+    </div>
+
+    <!-- Advanced Search and Filters -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">Search & Filters</h6>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <!-- Search -->
+                <div class="col-md-3 mb-3">
+                    <label for="searchInput" class="form-label">Search Orders</label>
+                    <input type="text" class="form-control" id="searchInput" placeholder="Order ID, User ID, Service...">
+                </div>
+                
+                <!-- Status Filter -->
+                <div class="col-md-2 mb-3">
+                    <label for="statusFilter" class="form-label">Status</label>
+                    <select class="form-select" id="statusFilter">
+                        <option value="">All Statuses</option>
+                        <option value="pending">Pending</option>
+                        <option value="processing">Processing</option>
+                        <option value="in_progress">In Progress</option>
+                        <option value="completed">Completed</option>
+                        <option value="partial">Partial</option>
+                        <option value="canceled">Canceled</option>
+                        <option value="refunded">Refunded</option>
+                    </select>
+                </div>
+                
+                <!-- Date Range -->
+                <div class="col-md-2 mb-3">
+                    <label for="dateFrom" class="form-label">From Date</label>
+                    <input type="date" class="form-control" id="dateFrom">
+                </div>
+                <div class="col-md-2 mb-3">
+                    <label for="dateTo" class="form-label">To Date</label>
+                    <input type="date" class="form-control" id="dateTo">
+                </div>
+                
+                <!-- Sort Options -->
+                <div class="col-md-2 mb-3">
+                    <label for="sortBy" class="form-label">Sort By</label>
+                    <select class="form-select" id="sortBy">
+                        <option value="order_id,desc">Order ID (Newest)</option>
+                        <option value="order_id,asc">Order ID (Oldest)</option>
+                        <option value="created_at,desc">Date (Newest)</option>
+                        <option value="created_at,asc">Date (Oldest)</option>
+                        <option value="price,desc">Price (High to Low)</option>
+                        <option value="price,asc">Price (Low to High)</option>
+                        <option value="status,asc">Status (A-Z)</option>
+                    </select>
+                </div>
+                
+                <!-- Filter Actions -->
+                <div class="col-md-1 mb-3 d-flex align-items-end">
+                    <div class="btn-group-vertical w-100">
+                        <button class="btn btn-primary btn-sm" id="applyFiltersBtn">
+                            <i class="fas fa-search"></i> Apply
+                        </button>
+                        <button class="btn btn-secondary btn-sm" id="clearFiltersBtn">
+                            <i class="fas fa-times"></i> Clear
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bulk Actions -->
+    <div class="card shadow mb-4" id="bulkActionsCard" style="display: none;">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-warning">Bulk Actions</h6>
+        </div>
+        <div class="card-body">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <span id="selectedCount">0</span> orders selected
+                </div>
+                <div class="col-md-6 text-end">
+                    <div class="btn-group">
+                        <button class="btn btn-warning btn-sm" id="bulkUpdateStatusBtn">
+                            <i class="fas fa-edit"></i> Update Status
+                        </button>
+                        <button class="btn btn-info btn-sm" id="bulkExportBtn">
+                            <i class="fas fa-download"></i> Export Selected
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Orders Table -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3 d-flex justify-content-between align-items-center">
+            <h6 class="m-0 font-weight-bold text-primary">Orders List</h6>
+            <div class="d-flex align-items-center gap-3">
+                <span class="text-muted">Total: <span id="orderCount">0</span> orders</span>
+                <button class="btn btn-outline-primary btn-sm" id="refreshOrdersBtn2">
+                    <i class="fas fa-sync-alt"></i> Refresh
+                </button>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover" id="ordersTable">
+                    <thead class="table-dark">
+                        <tr>
+                            <th width="40">
+                                <input type="checkbox" id="selectAllOrders" class="form-check-input">
+                            </th>
+                            <th>Order ID</th>
+                            <th>User</th>
+                            <th>Service</th>
+                            <th>Quantity</th>
+                            <th>Price</th>
+                            <th>Profit</th>
+                            <th>Status</th>
+                            <th>Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ordersTableBody">
+                        <!-- Orders will be loaded here -->
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Loading State -->
+            <div id="loadingState" class="text-center py-4" style="display: none;">
+                <div class="spinner-border text-primary" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+                <p class="mt-2 text-muted">Loading orders...</p>
+            </div>
+            
+            <!-- Empty State -->
+            <div id="emptyState" class="text-center py-4" style="display: none;">
+                <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                <h5 class="text-muted">No orders found</h5>
+                <p class="text-muted">Try adjusting your search criteria or filters.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pagination -->
+    <nav aria-label="Orders pagination">
+        <ul class="pagination justify-content-center" id="ordersPagination">
+            <!-- Pagination will be generated here -->
+        </ul>
+    </nav>
+</div>
+
+<!-- Order Details Modal -->
+<div class="modal fade" id="orderDetailsModal" tabindex="-1" aria-labelledby="orderDetailsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="orderDetailsModalLabel">Order Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="orderDetailsContent">
+                <!-- Order details will be loaded here -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" id="updateOrderStatusBtn">Update Status</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Update Status Modal -->
+<div class="modal fade" id="updateStatusModal" tabindex="-1" aria-labelledby="updateStatusModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="updateStatusModalLabel">Update Order Status</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <form id="updateStatusForm">
+                    <div class="mb-3">
+                        <label for="newStatus" class="form-label">New Status</label>
+                        <select class="form-select" id="newStatus" required>
+                            <option value="">Select Status</option>
+                            <option value="pending">Pending</option>
+                            <option value="processing">Processing</option>
+                            <option value="in_progress">In Progress</option>
+                            <option value="completed">Completed</option>
+                            <option value="partial">Partial</option>
+                            <option value="canceled">Canceled</option>
+                            <option value="refunded">Refunded</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="statusReason" class="form-label">Reason (Optional)</label>
+                        <textarea class="form-control" id="statusReason" rows="3" placeholder="e.g., Order completed successfully, Refund processed"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="saveStatusBtn">Update Status</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bulk Status Update Modal -->
+<div class="modal fade" id="bulkStatusModal" tabindex="-1" aria-labelledby="bulkStatusModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="bulkStatusModalLabel">Bulk Status Update</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle"></i>
+                    You are about to update the status of <span id="bulkUpdateCount">0</span> selected orders.
+                </div>
+                <form id="bulkStatusForm">
+                    <div class="mb-3">
+                        <label for="bulkNewStatus" class="form-label">New Status</label>
+                        <select class="form-select" id="bulkNewStatus" required>
+                            <option value="">Select Status</option>
+                            <option value="pending">Pending</option>
+                            <option value="processing">Processing</option>
+                            <option value="in_progress">In Progress</option>
+                            <option value="completed">Completed</option>
+                            <option value="partial">Partial</option>
+                            <option value="canceled">Canceled</option>
+                            <option value="refunded">Refunded</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="bulkStatusReason" class="form-label">Reason (Optional)</label>
+                        <textarea class="form-control" id="bulkStatusReason" rows="3" placeholder="e.g., Bulk update for maintenance"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-warning" id="saveBulkStatusBtn">Update All Selected</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Orders Management JavaScript
+const ordersState = {
+    currentPage: 1,
+    totalPages: 1,
+    searchTerm: '',
+    statusFilter: '',
+    dateFrom: '',
+    dateTo: '',
+    sortBy: 'order_id',
+    sortOrder: 'desc',
+    selectedOrders: new Set(),
+    currentOrderId: null
+};
+
+// Initialize page
+document.addEventListener('DOMContentLoaded', function() {
+    fetchOrders();
+    setupEventListeners();
+});
+
+function setupEventListeners() {
+    // Search and filter controls
+    document.getElementById('applyFiltersBtn').addEventListener('click', applyFilters);
+    document.getElementById('clearFiltersBtn').addEventListener('click', clearFilters);
+    document.getElementById('refreshOrdersBtn').addEventListener('click', () => fetchOrders());
+    document.getElementById('refreshOrdersBtn2').addEventListener('click', () => fetchOrders());
+    
+    // Sort change
+    document.getElementById('sortBy').addEventListener('change', function() {
+        const [sort_by, sort_order] = this.value.split(',');
+        ordersState.sortBy = sort_by;
+        ordersState.sortOrder = sort_order;
+        fetchOrders();
+    });
+    
+    // Select all checkbox
+    document.getElementById('selectAllOrders').addEventListener('change', function() {
+        const checkboxes = document.querySelectorAll('input[name="orderSelect"]');
+        checkboxes.forEach(cb => {
+            cb.checked = this.checked;
+            if (this.checked) {
+                ordersState.selectedOrders.add(parseInt(cb.value));
+            } else {
+                ordersState.selectedOrders.delete(parseInt(cb.value));
+            }
+        });
+        updateBulkActionsVisibility();
+    });
+    
+    // Bulk actions
+    document.getElementById('bulkUpdateStatusBtn').addEventListener('click', showBulkStatusModal);
+    document.getElementById('bulkExportBtn').addEventListener('click', exportSelectedOrders);
+    document.getElementById('exportOrdersBtn').addEventListener('click', exportAllOrders);
+    
+    // Modal actions
+    document.getElementById('updateOrderStatusBtn').addEventListener('click', showUpdateStatusModal);
+    document.getElementById('saveStatusBtn').addEventListener('click', updateOrderStatus);
+    document.getElementById('saveBulkStatusBtn').addEventListener('click', updateBulkStatus);
+}
+
+function fetchOrders() {
+    showLoading(true);
+    
+    const params = new URLSearchParams({
+        page: ordersState.currentPage,
+        search: ordersState.searchTerm,
+        status: ordersState.statusFilter,
+        date_from: ordersState.dateFrom,
+        date_to: ordersState.dateTo,
+        sort_by: ordersState.sortBy,
+        sort_order: ordersState.sortOrder
+    });
+    
+    fetch(`/api/orders_list?${params}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                renderOrdersTable(data.data);
+                updatePagination(data.pagination);
+                updateOrderCount(data.pagination.total);
+                showEmptyState(data.data.length === 0);
+            } else {
+                showToast('Error loading orders: ' + data.message, 'error');
+                showEmptyState(true);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showToast('Failed to load orders', 'error');
+            showEmptyState(true);
+        })
+        .finally(() => {
+            showLoading(false);
+        });
+}
+
+function renderOrdersTable(orders) {
+    const tbody = document.getElementById('ordersTableBody');
+    tbody.innerHTML = '';
+    
+    orders.forEach(order => {
+        const statusBadge = getStatusBadge(order.status);
+        const profitColor = order.profit >= 0 ? 'text-success' : 'text-danger';
+        const profitIcon = order.profit >= 0 ? 'fa-arrow-up' : 'fa-arrow-down';
+        
+        const row = document.createElement('tr');
+        row.innerHTML = `
+            <td>
+                <input type="checkbox" name="orderSelect" value="${order.order_id}" class="form-check-input order-checkbox">
+            </td>
+            <td><strong>#${order.order_id}</strong></td>
+            <td>
+                <div class="d-flex align-items-center">
+                    <div>
+                        <div class="fw-bold">${order.username || 'N/A'}</div>
+                        <small class="text-muted">ID: ${order.user_id}</small>
+                    </div>
+                </div>
+            </td>
+            <td>
+                <div class="service-info">
+                    <div class="fw-bold">${order.service_name}</div>
+                    <small class="text-muted">Service ID: ${order.service_id || 'N/A'}</small>
+                </div>
+            </td>
+            <td><span class="badge bg-info">${parseInt(order.quantity).toLocaleString()}</span></td>
+            <td><strong>$${parseFloat(order.price).toFixed(2)}</strong></td>
+            <td>
+                <span class="${profitColor}">
+                    <i class="fas ${profitIcon}"></i> $${Math.abs(parseFloat(order.profit || 0)).toFixed(2)}
+                </span>
+            </td>
+            <td>${statusBadge}</td>
+            <td>
+                <div>${new Date(order.order_date).toLocaleDateString()}</div>
+                <small class="text-muted">${new Date(order.order_date).toLocaleTimeString()}</small>
+            </td>
+            <td>
+                <div class="btn-group btn-group-sm">
+                    <button class="btn btn-outline-primary" onclick="viewOrderDetails(${order.order_id})" title="View Details">
+                        <i class="fas fa-eye"></i>
+                    </button>
+                    <button class="btn btn-outline-warning" onclick="showUpdateStatusModal(${order.order_id})" title="Update Status">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                </div>
+            </td>
+        `;
+        tbody.appendChild(row);
+    });
+    
+    // Add event listeners to checkboxes
+    document.querySelectorAll('.order-checkbox').forEach(checkbox => {
+        checkbox.addEventListener('change', function() {
+            const orderId = parseInt(this.value);
+            if (this.checked) {
+                ordersState.selectedOrders.add(orderId);
+            } else {
+                ordersState.selectedOrders.delete(orderId);
+            }
+            updateBulkActionsVisibility();
+        });
+    });
+}
+
+function getStatusBadge(status) {
+    const statusConfig = {
+        'pending': { class: 'bg-warning', icon: 'fa-clock', text: 'Pending' },
+        'processing': { class: 'bg-info', icon: 'fa-cog', text: 'Processing' },
+        'in_progress': { class: 'bg-primary', icon: 'fa-spinner', text: 'In Progress' },
+        'completed': { class: 'bg-success', icon: 'fa-check', text: 'Completed' },
+        'partial': { class: 'bg-warning', icon: 'fa-exclamation-triangle', text: 'Partial' },
+        'canceled': { class: 'bg-danger', icon: 'fa-times', text: 'Canceled' },
+        'cancelled': { class: 'bg-danger', icon: 'fa-times', text: 'Canceled' },
+        'refunded': { class: 'bg-secondary', icon: 'fa-undo', text: 'Refunded' }
+    };
+    
+    const config = statusConfig[status.toLowerCase()] || { class: 'bg-secondary', icon: 'fa-question', text: status };
+    return `<span class="badge ${config.class}"><i class="fas ${config.icon}"></i> ${config.text}</span>`;
+}
+
+function updatePagination(pagination) {
+    ordersState.totalPages = pagination.pages;
+    ordersState.currentPage = pagination.page;
+    
+    const paginationEl = document.getElementById('ordersPagination');
+    paginationEl.innerHTML = '';
+    
+    if (pagination.pages <= 1) return;
+    
+    // Previous button
+    const prevLi = document.createElement('li');
+    prevLi.className = `page-item ${pagination.page === 1 ? 'disabled' : ''}`;
+    prevLi.innerHTML = `<a class="page-link" href="#" onclick="changePage(${pagination.page - 1})">Previous</a>`;
+    paginationEl.appendChild(prevLi);
+    
+    // Page numbers with ellipsis
+    const startPage = Math.max(1, pagination.page - 2);
+    const endPage = Math.min(pagination.pages, pagination.page + 2);
+    
+    if (startPage > 1) {
+        const firstLi = document.createElement('li');
+        firstLi.className = 'page-item';
+        firstLi.innerHTML = `<a class="page-link" href="#" onclick="changePage(1)">1</a>`;
+        paginationEl.appendChild(firstLi);
+        
+        if (startPage > 2) {
+            const ellipsisLi = document.createElement('li');
+            ellipsisLi.className = 'page-item disabled';
+            ellipsisLi.innerHTML = `<span class="page-link">...</span>`;
+            paginationEl.appendChild(ellipsisLi);
+        }
+    }
+    
+    for (let i = startPage; i <= endPage; i++) {
+        const li = document.createElement('li');
+        li.className = `page-item ${i === pagination.page ? 'active' : ''}`;
+        li.innerHTML = `<a class="page-link" href="#" onclick="changePage(${i})">${i}</a>`;
+        paginationEl.appendChild(li);
+    }
+    
+    if (endPage < pagination.pages) {
+        if (endPage < pagination.pages - 1) {
+            const ellipsisLi = document.createElement('li');
+            ellipsisLi.className = 'page-item disabled';
+            ellipsisLi.innerHTML = `<span class="page-link">...</span>`;
+            paginationEl.appendChild(ellipsisLi);
+        }
+        
+        const lastLi = document.createElement('li');
+        lastLi.className = 'page-item';
+        lastLi.innerHTML = `<a class="page-link" href="#" onclick="changePage(${pagination.pages})">${pagination.pages}</a>`;
+        paginationEl.appendChild(lastLi);
+    }
+    
+    // Next button
+    const nextLi = document.createElement('li');
+    nextLi.className = `page-item ${pagination.page === pagination.pages ? 'disabled' : ''}`;
+    nextLi.innerHTML = `<a class="page-link" href="#" onclick="changePage(${pagination.page + 1})">Next</a>`;
+    paginationEl.appendChild(nextLi);
+}
+
+function changePage(page) {
+    if (page >= 1 && page <= ordersState.totalPages) {
+        ordersState.currentPage = page;
+        fetchOrders();
+    }
+}
+
+function applyFilters() {
+    ordersState.searchTerm = document.getElementById('searchInput').value;
+    ordersState.statusFilter = document.getElementById('statusFilter').value;
+    ordersState.dateFrom = document.getElementById('dateFrom').value;
+    ordersState.dateTo = document.getElementById('dateTo').value;
+    ordersState.currentPage = 1;
+    fetchOrders();
+}
+
+function clearFilters() {
+    document.getElementById('searchInput').value = '';
+    document.getElementById('statusFilter').value = '';
+    document.getElementById('dateFrom').value = '';
+    document.getElementById('dateTo').value = '';
+    document.getElementById('sortBy').value = 'order_id,desc';
+    
+    ordersState.searchTerm = '';
+    ordersState.statusFilter = '';
+    ordersState.dateFrom = '';
+    ordersState.dateTo = '';
+    ordersState.sortBy = 'order_id';
+    ordersState.sortOrder = 'desc';
+    ordersState.currentPage = 1;
+    
+    fetchOrders();
+}
+
+function updateOrderCount(count) {
+    document.getElementById('orderCount').textContent = count.toLocaleString();
+}
+
+function updateBulkActionsVisibility() {
+    const selectedCount = ordersState.selectedOrders.size;
+    const bulkCard = document.getElementById('bulkActionsCard');
+    const selectedCountEl = document.getElementById('selectedCount');
+    
+    if (selectedCount > 0) {
+        bulkCard.style.display = 'block';
+        selectedCountEl.textContent = selectedCount;
+    } else {
+        bulkCard.style.display = 'none';
+    }
+    
+    // Update select all checkbox state
+    const selectAllCheckbox = document.getElementById('selectAllOrders');
+    const orderCheckboxes = document.querySelectorAll('.order-checkbox');
+    const checkedCount = document.querySelectorAll('.order-checkbox:checked').length;
+    
+    if (checkedCount === 0) {
+        selectAllCheckbox.indeterminate = false;
+        selectAllCheckbox.checked = false;
+    } else if (checkedCount === orderCheckboxes.length) {
+        selectAllCheckbox.indeterminate = false;
+        selectAllCheckbox.checked = true;
+    } else {
+        selectAllCheckbox.indeterminate = true;
+    }
+}
+
+function viewOrderDetails(orderId) {
+    ordersState.currentOrderId = orderId;
+    
+    fetch(`/api/orders/${orderId}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                displayOrderDetails(data.data);
+                new bootstrap.Modal(document.getElementById('orderDetailsModal')).show();
+            } else {
+                showToast('Error loading order details: ' + data.message, 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showToast('Failed to load order details', 'error');
+        });
+}
+
+function displayOrderDetails(order) {
+    const content = document.getElementById('orderDetailsContent');
+    const statusBadge = getStatusBadge(order.status);
+    const profitColor = order.profit >= 0 ? 'text-success' : 'text-danger';
+    
+    content.innerHTML = `
+        <div class="row">
+            <div class="col-md-6">
+                <table class="table table-borderless">
+                    <tr><td><strong>Order ID:</strong></td><td>#${order.order_id}</td></tr>
+                    <tr><td><strong>Status:</strong></td><td>${statusBadge}</td></tr>
+                    <tr><td><strong>User:</strong></td><td>${order.username || 'N/A'} (ID: ${order.user_id})</td></tr>
+                    <tr><td><strong>Service:</strong></td><td>${order.service_name}</td></tr>
+                    <tr><td><strong>Platform:</strong></td><td>${order.platform || 'N/A'}</td></tr>
+                    <tr><td><strong>Quantity:</strong></td><td>${parseInt(order.quantity).toLocaleString()}</td></tr>
+                </table>
+            </div>
+            <div class="col-md-6">
+                <table class="table table-borderless">
+                    <tr><td><strong>Price:</strong></td><td>$${parseFloat(order.price).toFixed(2)}</td></tr>
+                    <tr><td><strong>Cost:</strong></td><td>$${parseFloat(order.cost || 0).toFixed(2)}</td></tr>
+                    <tr><td><strong>Profit:</strong></td><td><span class="${profitColor}">$${parseFloat(order.profit || 0).toFixed(2)}</span></td></tr>
+                    <tr><td><strong>Created:</strong></td><td>${new Date(order.created_at).toLocaleString()}</td></tr>
+                    <tr><td><strong>Updated:</strong></td><td>${order.updated_at ? new Date(order.updated_at).toLocaleString() : 'N/A'}</td></tr>
+                    <tr><td><strong>Link:</strong></td><td><a href="${order.link}" target="_blank" class="text-break">${order.link}</a></td></tr>
+                </table>
+            </div>
+        </div>
+        ${order.notes ? `
+        <div class="mt-3">
+            <h6>Notes:</h6>
+            <div class="alert alert-info">${order.notes}</div>
+        </div>
+        ` : ''}
+    `;
+}
+
+function showUpdateStatusModal(orderId = null) {
+    if (orderId) {
+        ordersState.currentOrderId = orderId;
+    }
+    
+    new bootstrap.Modal(document.getElementById('updateStatusModal')).show();
+}
+
+function updateOrderStatus() {
+    const newStatus = document.getElementById('newStatus').value;
+    const reason = document.getElementById('statusReason').value;
+    
+    if (!newStatus) {
+        showToast('Please select a status', 'error');
+        return;
+    }
+    
+    const data = {
+        order_id: ordersState.currentOrderId,
+        status: newStatus,
+        reason: reason
+    };
+    
+    fetch('/api/orders/update_status', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.status === 'success') {
+            showToast('Order status updated successfully', 'success');
+            bootstrap.Modal.getInstance(document.getElementById('updateStatusModal')).hide();
+            bootstrap.Modal.getInstance(document.getElementById('orderDetailsModal'))?.hide();
+            fetchOrders();
+        } else {
+            showToast('Error updating status: ' + data.message, 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showToast('Failed to update order status', 'error');
+    });
+}
+
+function showBulkStatusModal() {
+    if (ordersState.selectedOrders.size === 0) {
+        showToast('Please select orders to update', 'error');
+        return;
+    }
+    
+    document.getElementById('bulkUpdateCount').textContent = ordersState.selectedOrders.size;
+    new bootstrap.Modal(document.getElementById('bulkStatusModal')).show();
+}
+
+function updateBulkStatus() {
+    const newStatus = document.getElementById('bulkNewStatus').value;
+    const reason = document.getElementById('bulkStatusReason').value;
+    
+    if (!newStatus) {
+        showToast('Please select a status', 'error');
+        return;
+    }
+    
+    const data = {
+        order_ids: Array.from(ordersState.selectedOrders),
+        status: newStatus,
+        reason: reason
+    };
+    
+    fetch('/api/orders/bulk_update_status', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(data)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.status === 'success') {
+            showToast(`Successfully updated ${data.data.updated_count} orders`, 'success');
+            bootstrap.Modal.getInstance(document.getElementById('bulkStatusModal')).hide();
+            ordersState.selectedOrders.clear();
+            updateBulkActionsVisibility();
+            fetchOrders();
+        } else {
+            showToast('Error updating orders: ' + data.message, 'error');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showToast('Failed to update orders', 'error');
+    });
+}
+
+function exportSelectedOrders() {
+    if (ordersState.selectedOrders.size === 0) {
+        showToast('Please select orders to export', 'error');
+        return;
+    }
+    
+    const orderIds = Array.from(ordersState.selectedOrders).join(',');
+    window.open(`/api/orders/export?order_ids=${orderIds}`, '_blank');
+}
+
+function exportAllOrders() {
+    const params = new URLSearchParams({
+        search: ordersState.searchTerm,
+        status: ordersState.statusFilter,
+        date_from: ordersState.dateFrom,
+        date_to: ordersState.dateTo
+    });
+    
+    window.open(`/api/orders/export?${params}`, '_blank');
+}
+
+function showLoading(show) {
+    document.getElementById('loadingState').style.display = show ? 'block' : 'none';
+    document.getElementById('ordersTable').style.display = show ? 'none' : 'table';
+}
+
+function showEmptyState(show) {
+    document.getElementById('emptyState').style.display = show ? 'block' : 'none';
+    document.getElementById('ordersTable').style.display = show ? 'none' : 'table';
+}
+
+function showToast(message, type = 'info') {
+    const toastId = 'toast-' + Date.now();
+    const toastHtml = `
+        <div id="${toastId}" class="toast align-items-center text-white bg-${type === 'error' ? 'danger' : type} border-0" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="d-flex">
+                <div class="toast-body">
+                    ${message}
+                </div>
+                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+        </div>
+    `;
+    
+    let toastContainer = document.getElementById('toast-container');
+    if (!toastContainer) {
+        toastContainer = document.createElement('div');
+        toastContainer.id = 'toast-container';
+        toastContainer.className = 'toast-container position-fixed bottom-0 end-0 p-3';
+        document.body.appendChild(toastContainer);
+    }
+    
+    toastContainer.insertAdjacentHTML('beforeend', toastHtml);
+    const toastElement = document.getElementById(toastId);
+    const toast = new bootstrap.Toast(toastElement);
+    toast.show();
+    
+    toastElement.addEventListener('hidden.bs.toast', function() {
+        toastElement.remove();
+    });
+}
+</script>
+{% endblock %}

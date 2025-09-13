@@ -1,0 +1,2 @@
+# Supabase Integration Requirements for Admin Panel
+requests>=2.28.0
